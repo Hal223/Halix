@@ -55,7 +55,6 @@
       yy = "yazi";
       # update / upgrade / cleanup aliases come from modules/programs/halix-cli.nix
       vscode = "code";
-      ags-dev = "nix shell github:aylur/ags#agsFull";
     };
 
     # Installs zsh properly (system zshrc, completions, /etc/shells entry)

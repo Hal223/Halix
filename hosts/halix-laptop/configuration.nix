@@ -52,7 +52,6 @@
   };
 
   # Dotfiles: add stow packages here as this host grows a dotfiles profile
-  # ("hypr" and "ags" need hal.hyprland.enable = true)
   hal.dotfiles.stowPackages = [];
 
   # Change this to the version of NixOS installed on the new machine

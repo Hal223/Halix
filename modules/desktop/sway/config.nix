@@ -1,4 +1,4 @@
-# Sway config baked into the sway wrapper via --config (no home-manager, no stow).
+# Sway config, installed as /etc/sway/config and passed via --config (no home-manager, no stow).
 # ~/.config/sway/config is ignored; edit this file and rebuild instead.
 # Nix interpolations (${...}) pin every tool to a store path.
 {
@@ -32,6 +32,11 @@ in ''
   ### Colors: window borders from Noctalia's theme (written by its
   # sway-borders template; the glob keeps sway quiet before the first run)
   include ~/.config/sway/noctalia*
+
+  ### Window decorations: no title bars, just a thin colored border.
+  # (Tabbed/stacked layouts still show titles, since they need them for the tabs.)
+  default_border pixel 2
+  default_floating_border pixel 2
 
   ### Input
   input type:keyboard {

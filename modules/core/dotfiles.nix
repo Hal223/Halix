@@ -14,7 +14,7 @@ in {
   # script re-runs stow so symlinks stay current without any manual step.
   #
   # Usage in a host configuration.nix:
-  #   hal.dotfiles.stowPackages = [ "hypr" "ags" ];
+  #   hal.dotfiles.stowPackages = [ "nvim" "git" ];
   # ---------------------------------------------------------------------------
 
   options.hal.dotfiles = {

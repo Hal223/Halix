@@ -9,17 +9,6 @@
       flake = false;
     };
 
-    astal = {
-      url = "github:aylur/astal";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ags = {
-      url = "github:aylur/ags";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.astal.follows = "astal";
-    };
-
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
     # Noctalia shell (prebuilt bar/launcher/notifications for sway).
@@ -44,8 +33,6 @@
     self,
     nixpkgs,
     nixos-hardware,
-    ags,
-    astal,
     ...
   } @ inputs: let
     system = "x86_64-linux";

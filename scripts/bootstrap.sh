@@ -219,7 +219,7 @@ fi
 
 features=()
 extra_nix=""
-stow=()
+sway_outputs=() # "name width height scale", filled when sway is chosen
 username="" profile="" prime=0 intel_va=0
 if ((GENERATE)); then
   echo
@@ -240,8 +240,9 @@ if ((GENERATE)); then
   done
 
   echo
-  note "Optional features (all off unless you say yes):"
-  yesno "Hyprland + AGS shell?" n && features+=("hyprland")
+  note "Optional features:"
+  note "Sway's config is managed in Nix (modules/desktop/sway/config.nix), not in dotfiles."
+  yesno "Sway + Noctalia shell (tiling session; pick \"Sway\" at the ly login)?" y && features+=("sway")
   yesno "Docker (adds $username to the docker group)?" n && features+=("docker")
   yesno "Steam?" n && features+=("steam")
   if yesno "Ollama + Open WebUI (local LLMs)?" n; then
@@ -271,20 +272,62 @@ if ((GENERATE)); then
     yesno "Add Intel VA-API video acceleration (intel-media-driver, vpl-gpu-rt)?" y && intel_va=1
   fi
 
-  if [[ " ${features[*]} " == *" hyprland "* ]]; then
-    dotfiles="/home/$username/Dotfiles-halix"
-    if [[ -d "$dotfiles" ]]; then
-      yesno "Stow 'hypr' and 'ags' from $dotfiles?" y && stow=(hypr ags)
-    else
-      note "Hyprland's config lives in $dotfiles (not found). Clone it later, then set"
-      note "hal.dotfiles.stowPackages = [\"hypr\" \"ags\"]; in the host and run 'halix update'."
-    fi
+  # Monitors for sway + the Noctalia bar (hal.outputs), from connected DRM connectors.
+  # Connector names (eDP-1, DP-2, HDMI-A-1) match what sway calls them.
+  if [[ " ${features[*]} " == *" sway "* ]]; then
+    echo
+    note "Detecting connected monitors for hal.outputs (refresh rate is left to sway):"
+    conns=()
+    for c in /sys/class/drm/card*-eDP-* /sys/class/drm/card*-*; do # laptop panel first
+      [[ -e "$c/status" && "$(<"$c/status")" == connected ]] || continue
+      [[ " ${conns[*]} " == *" $c "* ]] || conns+=("$c")
+    done
+    for c in "${conns[@]}"; do
+      name="${c##*/}"
+      name="${name#card*-}"
+      mode="$(head -n1 "$c/modes" 2>/dev/null || true)"
+      [[ "$mode" =~ ^([0-9]+)x([0-9]+) ]] || continue
+      w="${BASH_REMATCH[1]}" h="${BASH_REMATCH[2]}"
+      def_scale=1.0
+      if [[ "$name" == eDP-* ]] && ((w >= 2880)); then
+        def_scale=2.0
+      elif [[ "$name" == eDP-* ]] && ((w >= 2160)); then
+        def_scale=1.5
+      fi
+      while true; do
+        ask scale "Scale for $name (${w}x${h})" "$def_scale"
+        [[ "$scale" =~ ^[0-9]+(\.[0-9]+)?$ ]] && break
+        warn "Enter a number like 1.0, 1.5 or 2.0."
+      done
+      [[ "$scale" == *.* ]] || scale="$scale.0"
+      sway_outputs+=("$name $w $h $scale")
+    done
+    ((${#sway_outputs[@]})) || note "No connected monitors found; sway will auto-configure (set hal.outputs later)."
   fi
 
   # Build the extra Nix lines
   [[ "$username" != hal ]] && extra_nix+="    user.name = \"$username\";"$'\n'
   [[ "$REPO" != "/home/$username/Halix" ]] && extra_nix+="    halixCli.flakePath = \"$REPO\";"$'\n'
-  for f in "${features[@]}"; do extra_nix+="    $f.enable = true;"$'\n'; done
+  for f in "${features[@]}"; do
+    [[ "$f" == sway ]] && continue
+    extra_nix+="    $f.enable = true;"$'\n'
+  done
+  if [[ " ${features[*]} " == *" sway "* ]]; then
+    extra_nix+=$'\n'"    # Tiling session with the Noctalia shell; pick \"Sway\" in ly."$'\n'
+    extra_nix+="    # Config: modules/desktop/sway/config.nix (~/.config/sway/config is ignored)."$'\n'
+    extra_nix+="    sway.enable = true;"$'\n'
+    if ((${#sway_outputs[@]})); then
+      extra_nix+=$'\n'"    # Monitors left to right, shared by sway and the Noctalia bar (detected by"$'\n'
+      extra_nix+="    # bootstrap.sh). Change \`scale\` to adjust UI size. Names: swaymsg -t get_outputs"$'\n'
+      extra_nix+="    outputs = ["$'\n'
+      for o in "${sway_outputs[@]}"; do
+        read -r oname ow oh oscale <<<"$o"
+        extra_nix+="      {"$'\n'"        name = \"$oname\";"$'\n'"        width = $ow;"$'\n'
+        extra_nix+="        height = $oh;"$'\n'"        scale = $oscale;"$'\n'"      }"$'\n'
+      done
+      extra_nix+="    ];"$'\n'
+    fi
+  fi
   if ((prime)); then
     extra_nix+=$'\n'"    # Hybrid graphics: bus IDs detected by bootstrap.sh"$'\n'
     extra_nix+="    nvidiaPrime = {"$'\n'"      enable = true;"$'\n'
@@ -299,7 +342,10 @@ if ((GENERATE)); then
   say "User:     $username"
   say "Profile:  $profile"
   say "Features: ${features[*]:-none}$( ((prime)) && echo " nvidiaPrime")$( ((intel_va)) && echo " intel-vaapi")"
-  ((${#stow[@]})) && say "Dotfiles: stow ${stow[*]}"
+  for o in "${sway_outputs[@]}"; do
+    read -r oname ow oh oscale <<<"$o"
+    say "Monitor:  $oname ${ow}x${oh} @ scale $oscale"
+  done
   say "Writes:   hosts/$host/configuration.nix, hosts/$host/hardware-configuration.nix"
 fi
 if ((DRY)); then say "Then:     build only (dry run)"; else say "Then:     build as $USER, activate with sudo, make it the boot default"; fi
@@ -327,13 +373,7 @@ if ((GENERATE)); then
     if [[ -n "$extra_nix" ]]; then printf '%s' "$extra_nix"; else printf '    # e.g. docker.enable = true;\n'; fi
     printf '  };\n\n'
     printf '  # Dotfiles: stow packages from ~/Dotfiles-halix into ~/\n'
-    if ((${#stow[@]})); then
-      printf '  hal.dotfiles.stowPackages = [\n'
-      printf '    "%s"\n' "${stow[@]}"
-      printf '  ];\n\n'
-    else
-      printf '  hal.dotfiles.stowPackages = [];\n\n'
-    fi
+    printf '  hal.dotfiles.stowPackages = [];\n\n'
     printf '  # Release this machine was first installed with. Do not change it on upgrades.\n'
     printf '  system.stateVersion = "%s";\n' "$state_version"
     if ((intel_va)); then
@@ -393,6 +433,7 @@ cat <<EOF
      halix clean     prune old generations & GC                (alias: cleanup)
      ${DIM}A weekly nh clean timer also runs automatically.${R}
 
-   Hyprland users: clone your dotfiles to ~/Dotfiles-halix and set
-   hal.dotfiles.stowPackages if you haven't.
+   Sway users: pick "Sway" at the ly login. The config is Nix, not dotfiles —
+   edit modules/desktop/sway/config.nix (monitors: hal.outputs in the host), then
+   ${B}halix update${R}. ~/.config/sway/config is ignored.
 EOF

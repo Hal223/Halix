@@ -49,18 +49,35 @@
     '';
   };
 in {
-  options.hal.ollama.enable = lib.mkEnableOption "Ollama (ROCm) + Hermes Agent local AI stack";
+  options.hal.ollama = {
+    enable = lib.mkEnableOption "Ollama + Hermes Agent local AI stack";
+    backend = lib.mkOption {
+      type = lib.types.enum ["rocm" "vulkan" "cpu"];
+      default = "rocm";
+      description = ''
+        GPU backend: rocm (AMD dGPU, e.g. halix's RX 7900 XTX), vulkan (Intel Arc
+        iGPU, e.g. the Framework 13 Pro) or cpu.
+      '';
+    };
+  };
 
   config = lib.mkIf config.hal.ollama.enable {
     # Load amdgpu in stage 1 so the GPU's compute (KFD) node exists before
     # ollama.service starts. Otherwise ollama probes GPUs ~150 ms too early at
     # boot, finds none, and silently runs everything on the CPU.
-    hardware.amdgpu.initrd.enable = true;
+    hardware.amdgpu.initrd.enable = config.hal.ollama.backend == "rocm";
 
     services.ollama = {
       enable = true;
       # Navi 31 (gfx1100) is natively supported by ROCm: no rocmOverrideGfx needed.
-      package = pkgs.ollama-rocm;
+      package =
+        {
+          rocm = pkgs.ollama-rocm;
+          vulkan = pkgs.ollama-vulkan;
+          cpu = pkgs.ollama;
+        }.${
+          config.hal.ollama.backend
+        };
       host = "127.0.0.1"; # localhost only; use Tailscale/SSH tunnel for remote access
 
       # Pulled automatically after ollama.service starts. Benchmarked on this
@@ -78,18 +95,22 @@ in {
         # replies when Hermes asks for none).
       ];
 
-      environmentVariables = {
-        OLLAMA_CONTEXT_LENGTH = toString contextLength;
-        # Flash attention + 8-bit KV cache halve context VRAM, ~no quality loss.
-        OLLAMA_FLASH_ATTENTION = "1";
-        OLLAMA_KV_CACHE_TYPE = "q8_0";
-        # One model, one request slot: parallel slots multiply KV cache size,
-        # and two big models can't share 24 GB.
-        OLLAMA_MAX_LOADED_MODELS = "1";
-        OLLAMA_NUM_PARALLEL = "1";
-        # Keep the model warm between agent turns, but free VRAM for games after.
-        OLLAMA_KEEP_ALIVE = "30m";
-      };
+      environmentVariables =
+        lib.optionalAttrs (config.hal.ollama.backend == "vulkan") {
+          OLLAMA_VULKAN = "1"; # Vulkan backend is opt-in in some Ollama releases
+        }
+        // {
+          OLLAMA_CONTEXT_LENGTH = toString contextLength;
+          # Flash attention + 8-bit KV cache halve context VRAM, ~no quality loss.
+          OLLAMA_FLASH_ATTENTION = "1";
+          OLLAMA_KV_CACHE_TYPE = "q8_0";
+          # One model, one request slot: parallel slots multiply KV cache size,
+          # and two big models can't share 24 GB.
+          OLLAMA_MAX_LOADED_MODELS = "1";
+          OLLAMA_NUM_PARALLEL = "1";
+          # Keep the model warm between agent turns, but free VRAM for games after.
+          OLLAMA_KEEP_ALIVE = "30m";
+        };
     };
 
     # Hermes Agent CLI only (no gateway service). The upstream NixOS module's

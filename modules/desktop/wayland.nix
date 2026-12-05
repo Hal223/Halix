@@ -19,7 +19,7 @@
     xdg.portal = {
       enable = true;
       wlr = {
-        enable = true; # Required for wlroots-based compositors like Hyprland
+        enable = true; # Required for wlroots-based compositors like sway
         settings = {
           screencast = {
             max_fps = 30;

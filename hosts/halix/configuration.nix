@@ -8,7 +8,6 @@
 
   # Features on top of the desktop profile
   hal = {
-    hyprland.enable = true;
     docker.enable = true;
     steam.enable = true;
     # Local AI: Ollama (ROCm) + Hermes Agent
@@ -30,10 +29,7 @@
   };
 
   # Dotfiles: stow these packages from ~/Dotfiles-halix into ~/
-  hal.dotfiles.stowPackages = [
-    "hypr"
-    "ags"
-  ];
+  hal.dotfiles.stowPackages = [];
 
   system.stateVersion = "26.05";
 }

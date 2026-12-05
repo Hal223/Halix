@@ -9,7 +9,6 @@
     ./desktop/wayland.nix
     ./desktop/fonts.nix
     ./desktop/display-manager.nix
-    ./desktop/hyprland/hyprland.nix
     ./desktop/sway/sway.nix
     ./desktop/outputs.nix
     ./desktop/noctalia.nix
