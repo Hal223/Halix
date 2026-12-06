@@ -33,6 +33,8 @@
   hal = {
     docker.enable = true;
     steam.enable = true;
+    # Arc B390's hardware AV1 encode sends a corrupt (green) Discord camera stream.
+    media.discordSoftwareVideo = true;
     ollama = {
       enable = true;
       backend = "vulkan"; # Arc iGPU (shares system RAM)
