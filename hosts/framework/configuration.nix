@@ -54,6 +54,42 @@
     ];
   };
 
+  # ── Battery life ──────────────────────────────────────────────────────────
+  # Idle: Noctalia ships every idle action disabled, so the panel never turned
+  # off and the laptop never slept on its own. Times are seconds of inactivity.
+  # (Pause it with caffeine: `noctalia msg caffeine-toggle`, or the bar widget.)
+  hal.noctalia.settings.idle.behavior = {
+    lock = {
+      enabled = true;
+      timeout = 300.0;
+    };
+    screen-off = {
+      enabled = true;
+      timeout = 330.0;
+    };
+    lock-and-suspend = {
+      enabled = true;
+      timeout = 900.0;
+    };
+  };
+
+  # Lid closed on battery: suspend (s2idle), then hibernate after 2 h so a bag
+  # trip doesn't drain the battery. Resumes from the swap partition (34 GB,
+  # larger than the 30 GB of RAM). Plugged in, the lid is ignored (services.nix).
+  boot.resumeDevice = "/dev/disk/by-uuid/2ab2bb5d-3d9a-4fea-9ec9-070baefa7488";
+  services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
+  systemd.sleep.settings.Sleep.HibernateDelaySec = "2h";
+
+  # The 2.5 GbE expansion card (Realtek 0bda:8156) stays powered (~0.5 W+) even
+  # with no cable; nixos-hardware only sets its autosuspend delay, so also
+  # allow runtime suspend. It wakes again when a cable is plugged in.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", ATTR{idProduct}=="8156", ATTR{power/control}="auto"
+  '';
+
+  # Measure on battery: `sudo powertop` (Overview tab = per-process/device watts).
+  environment.systemPackages = [pkgs.powertop];
+
   # Dotfiles: stow packages from ~/Dotfiles-halix into ~/
   hal.dotfiles.stowPackages = [];
 
