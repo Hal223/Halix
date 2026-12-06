@@ -49,6 +49,11 @@ in ''
       xkb_numlock enabled
   }
 
+  # Touchpad: natural (reversed) scrolling. Mice are left alone.
+  input type:touchpad {
+      natural_scroll enabled
+  }
+
   ### Shell: bar, notifications, launcher, control center, wallpaper
   exec noctalia
 
