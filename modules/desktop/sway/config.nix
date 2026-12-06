@@ -12,6 +12,7 @@
   grim = "${pkgs.grim}/bin/grim";
   slurp = "${pkgs.slurp}/bin/slurp";
   wl-copy = "${pkgs.wl-clipboard}/bin/wl-copy";
+  nwg-displays = "${pkgs.nwg-displays}/bin/nwg-displays";
 in ''
   ### Variables
   # Logo key. Use Mod1 for Alt.
@@ -26,8 +27,13 @@ in ''
   # Application launcher (Noctalia's built-in one replaces wofi)
   set $menu ${ipc} panel-toggle launcher
 
-  ### Outputs (generated from hal.sway.outputs)
+  ### Outputs (generated from hal.outputs)
   ${outputs}
+
+  # Ad-hoc monitor layout from nwg-displays ($mod+p), saved to
+  # ~/.config/sway/outputs. Included after the Nix outputs so it wins.
+  # (The glob keeps sway quiet before the first save.)
+  include ~/.config/sway/outputs*
 
   ### Colors: window borders from Noctalia's theme (written by its
   # sway-borders template; the glob keeps sway quiet before the first run)
@@ -111,6 +117,20 @@ in ''
   bindsym $mod+Shift+8 move container to workspace number 8, workspace number 8
   bindsym $mod+Shift+9 move container to workspace number 9, workspace number 9
   bindsym $mod+Shift+0 move container to workspace number 10, workspace number 10
+
+  # Move the current workspace (and its windows) to another monitor
+  bindsym $mod+Ctrl+$left  move workspace to output left
+  bindsym $mod+Ctrl+$down  move workspace to output down
+  bindsym $mod+Ctrl+$up    move workspace to output up
+  bindsym $mod+Ctrl+$right move workspace to output right
+  bindsym $mod+Ctrl+Left   move workspace to output left
+  bindsym $mod+Ctrl+Down   move workspace to output down
+  bindsym $mod+Ctrl+Up     move workspace to output up
+  bindsym $mod+Ctrl+Right  move workspace to output right
+
+  ### Monitors: arrange, resize and position screens live (GUI)
+  bindsym $mod+p exec ${nwg-displays}
+  for_window [app_id="nwg-displays"] floating enable
 
   ### Layout
   bindsym $mod+b splith
