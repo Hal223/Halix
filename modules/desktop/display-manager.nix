@@ -15,6 +15,13 @@
 
     security.pam.services.ly.enableGnomeKeyring = true;
 
+    # Password only at login (ly substacks `login`; TTY logins use it too).
+    # A fingerprint login gives pam_gnome_keyring no password, so the login
+    # keyring stays locked and prompts after login. The fingerprint still
+    # works for sudo and swaylock.
+    security.pam.services.login.fprintAuth = false;
+    security.pam.services.ly.fprintAuth = false;
+
     environment.systemPackages = with pkgs; [
       grim # screenshot functionality
       slurp # screenshot functionality
