@@ -19,7 +19,6 @@
     yazi.enable = lib.mkDefault true;
     terminal.enable = lib.mkDefault true;
     halixCli.enable = lib.mkDefault true;
-    claudeDesktop.enable = lib.mkDefault true;
     hermesDesktop.enable = lib.mkDefault true;
   };
 }

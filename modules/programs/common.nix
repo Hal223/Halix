@@ -24,7 +24,6 @@
       grim
       slurp
       wl-clipboard
-      mako
       wofi
 
       # Networking

@@ -31,7 +31,6 @@
     ./programs/steam.nix
     ./programs/terminal.nix
     ./programs/halix-cli.nix
-    ./programs/claude-desktop
     ./programs/hermes-desktop.nix
   ];
 }

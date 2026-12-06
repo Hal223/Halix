@@ -26,7 +26,6 @@
       grim # screenshot functionality
       slurp # screenshot functionality
       wl-clipboard # wl-copy and wl-paste for copy/paste from stdin / stdout
-      mako # notification system
       gnome-keyring # Or use 'pass' or 'kwallet' depending on your desktop
       xdg-utils # Essential for opening external URLs/links
     ];
