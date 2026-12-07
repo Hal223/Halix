@@ -29,6 +29,7 @@
 
   # Features on top of the laptop profile
   hal = {
+    boot.secureBoot = true; # lanzaboote; keys in /var/lib/sbctl
     docker.enable = true;
     steam.enable = true;
     media.discordSoftwareVideo = true; # Arc B390's hardware AV1 encode sends a corrupt (green) Discord camera stream.

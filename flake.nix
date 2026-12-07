@@ -27,6 +27,12 @@
     # No `follows`: it patches patchelf 0.19.x, but our nixpkgs ships 0.15.2,
     # so it must build against its own pinned nixpkgs.
     hermes-agent.url = "github:NousResearch/hermes-agent";
+
+    # Secure boot: signs systemd-boot + UKIs with our own keys (hal.boot.secureBoot).
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
@@ -49,6 +55,7 @@
         specialArgs = {inherit inputs;};
         modules = [
           (./hosts + "/${name}/configuration.nix")
+          inputs.lanzaboote.nixosModules.lanzaboote
           ./modules
         ];
       };
