@@ -17,6 +17,18 @@
   communityTemplates = cfg.templates.community ++ lib.optional config.hal.steam.enable "steam";
   templatesDir = "${config.programs.noctalia.package}/share/noctalia/assets/templates";
 
+  # Apply the regenerated border colors to the running sway without a
+  # `swaymsg reload`. A reload re-applies every input block, so XWayland
+  # recompiles its keymap once per keyboard device (~50 xkbcomp runs here),
+  # which froze XWayland games every time the wallpaper rotated (30 min) and
+  # reset keyboard/lock-key state. `set` and `client.*` work at runtime.
+  applySwayColors = pkgs.writeShellScript "noctalia-apply-sway-colors" ''
+    f="''${XDG_CONFIG_HOME:-$HOME/.config}/sway/noctalia"
+    [ -f "$f" ] || exit 0
+    cmds=$(grep -Ev '^[[:space:]]*(#|$)' "$f" | paste -sd ';')
+    [ -n "$cmds" ] && exec swaymsg -- "$cmds" >/dev/null
+  '';
+
   settings =
     lib.recursiveUpdate {
       # Push the shell's color scheme (wallpaper or palette) to other apps.
@@ -32,7 +44,7 @@
           sway-borders = {
             input_path = "${templatesDir}/sway/sway";
             output_path = "$XDG_CONFIG_HOME/sway/noctalia";
-            post_hook = "swaymsg reload";
+            post_hook = "${applySwayColors}";
           };
         };
       };
