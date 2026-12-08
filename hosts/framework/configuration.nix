@@ -54,25 +54,34 @@
   # Idle: Noctalia ships every idle action disabled, so the panel never turned
   # off and the laptop never slept on its own. Times are seconds of inactivity.
   # (Pause it with caffeine: `noctalia msg caffeine-toggle`, or the bar widget.)
+  # Lock at 10 min, then suspend at 15 min and hibernate 45 min later
+  # (HibernateDelaySec below), so the machine is hibernated 1 h after going idle.
   hal.noctalia.settings.idle.behavior = {
     lock = {
       enabled = true;
-      timeout = 300.0;
+      timeout = 600.0;
     };
     screen-off = {
       enabled = true;
-      timeout = 330.0;
+      timeout = 630.0;
     };
-    lock-and-suspend = {
+    # The built-in Lock & Suspend preset only suspends; replaced by the custom
+    # action below so idle sleep also goes on to hibernate.
+    lock-and-suspend.enabled = false;
+    suspend-then-hibernate = {
       enabled = true;
+      kind = "custom";
       timeout = 900.0;
+      command = "systemctl suspend-then-hibernate";
     };
   };
 
-  # Lid closed on battery: suspend (s2idle), then hibernate after 2h. Resumes from the swap partition (34 GB,# larger than the 30 GB of RAM). Plugged in, the lid is ignored (services.nix).
+  # Lid closed on battery: suspend (s2idle), then hibernate after 45 min. Resumes
+  # from the swap partition (34 GB, larger than the 30 GB of RAM). Plugged in, the
+  # lid is ignored (services.nix).
   boot.resumeDevice = "/dev/disk/by-uuid/2ab2bb5d-3d9a-4fea-9ec9-070baefa7488";
   services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
-  systemd.sleep.settings.Sleep.HibernateDelaySec = "2h";
+  systemd.sleep.settings.Sleep.HibernateDelaySec = "45min";
 
   # The 2.5 GbE expansion card (Realtek 0bda:8156) stays powered (~0.5 W+) even
   # with no cable; nixos-hardware only sets its autosuspend delay, so also
