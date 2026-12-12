@@ -17,6 +17,9 @@
         init = {
           defaultBranch = "main";
         };
+        # Use gh's OAuth token for GitHub HTTPS remotes (works outside VS Code too).
+        credential."https://github.com".helper = ["" "${pkgs.gh}/bin/gh auth git-credential"];
+        credential."https://gist.github.com".helper = ["" "${pkgs.gh}/bin/gh auth git-credential"];
       };
     };
 
